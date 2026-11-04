@@ -1,3 +1,7 @@
+// The stylesheet is inlined into the script, since the email page cannot load
+// moz-extension:// URLs.
+import * as css from 'bundle-text:../sass/promptDisplay.scss'
+
 // Manage async messages -->
 browser.runtime.onMessage.addListener(async (message: any) => {
     if (message?.showPromptDisplay === true) {
@@ -28,11 +32,10 @@ function createRequestDisplay(): void {
     amsInnerRequest.id = 'amsInnerRequest'
     shadowRoot.appendChild(amsInnerRequest)
 
-    // Add the CSS file to the shadow root
-    const cssLink = document.createElement('link')
-    cssLink.rel = 'stylesheet'
-    cssLink.href = browser.runtime.getURL('/promptDisplay/promptDisplay.css')
-    amsInnerRequest.appendChild(cssLink)
+    // Add the stylesheet to the shadow root
+    const style = document.createElement('style')
+    style.textContent = css
+    amsInnerRequest.appendChild(style)
 
     // Contents -->
     const textarea = document.createElement('textarea')

@@ -1,5 +1,5 @@
 {
-    "manifest_version": 2,
+    "manifest_version": 3,
     "name": "AI Mail Support",
     "description": "__MSG_addonDescription__",
     "version": "1.0.6",
@@ -18,8 +18,11 @@
         "menus",
         "messagesRead",
         "messagesModify",
+        "scripting",
         "sensitiveDataUpload",
-        "storage",
+        "storage"
+    ],
+    "host_permissions": [
         "https://api.anthropic.com/*",
         "https://api.deepseek.com/*",
         "https://api.groq.com/*",
@@ -44,18 +47,18 @@
         "default_title": "__MSG_menuAiSupport__",
         "theme_icons": [
             {
-                "dark": "images/bot-icon-light-64.webp",
-                "light": "images/bot-icon-dark-64.webp",
+                "dark": "images/bot-icon-light-64.avif",
+                "light": "images/bot-icon-dark-64.avif",
                 "size": 64
             },
             {
-                "dark": "images/bot-icon-light-32.webp",
-                "light": "images/bot-icon-dark-32.webp",
+                "dark": "images/bot-icon-light-32.avif",
+                "light": "images/bot-icon-dark-32.avif",
                 "size": 32
             },
             {
-                "dark": "images/bot-icon-light-16.webp",
-                "light": "images/bot-icon-dark-16.webp",
+                "dark": "images/bot-icon-light-16.avif",
+                "light": "images/bot-icon-dark-16.avif",
                 "size": 16
             }
         ],
@@ -65,18 +68,18 @@
         "default_title": "__MSG_menuAiSupport__",
         "theme_icons": [
             {
-                "dark": "images/bot-icon-light-64.webp",
-                "light": "images/bot-icon-dark-64.webp",
+                "dark": "images/bot-icon-light-64.avif",
+                "light": "images/bot-icon-dark-64.avif",
                 "size": 64
             },
             {
-                "dark": "images/bot-icon-light-32.webp",
-                "light": "images/bot-icon-dark-32.webp",
+                "dark": "images/bot-icon-light-32.avif",
+                "light": "images/bot-icon-dark-32.avif",
                 "size": 32
             },
             {
-                "dark": "images/bot-icon-light-16.webp",
-                "light": "images/bot-icon-dark-16.webp",
+                "dark": "images/bot-icon-light-16.avif",
+                "light": "images/bot-icon-dark-16.avif",
                 "size": 16
             }
         ],
@@ -84,10 +87,6 @@
     },
     "options_ui": {
         "page": "options/options.html",
-        "open_in_tab": false,
-        "browser_style": false
-    },
-    "web_accessible_resources": [
-        "images/bot-icon-color-64.webp"
-    ]
+        "open_in_tab": false
+    }
 }

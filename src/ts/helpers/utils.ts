@@ -66,7 +66,7 @@ export async function getCurrentMessageContent(tabId?: number): Promise<string> 
     //
     // The second scenario is considered only if the messageDisplayed variable is
     // not valid.
-    const messageDisplayed = await messenger.messageDisplay.getDisplayedMessage(resolvedTabId)
+    const messageDisplayed = await getDisplayedMessage(resolvedTabId)
     const composeDetails = !messageDisplayed ? await messenger.compose.getComposeDetails(resolvedTabId) : null
 
     let fullHtml = null
@@ -132,12 +132,38 @@ export async function getCurrentMessageContent(tabId?: number): Promise<string> 
 }
 
 /**
+ * Returns the message displayed in the specified tab, or null if none is.
+ *
+ * getDisplayedMessages() returns a MessageList ({ id, messages }), which
+ * @types/thunderbird-webext-browser types as an array of headers, hence the
+ * cast. When several messages are displayed, the first one is used.
+ *
+ * @param {number} tabId - The tab to check.
+ *
+ * @returns The header of the displayed message, or null.
+ */
+async function getDisplayedMessage(tabId: number): Promise<messenger.messages.MessageHeader | null> {
+    try {
+        const messageList = await messenger.messageDisplay.getDisplayedMessages(tabId) as unknown as
+            { messages: messenger.messages.MessageHeader[] }
+
+        return messageList?.messages?.[0] ?? null
+    }
+    catch {
+        // A tab that cannot display messages, such as a compose window, is
+        // simply a tab with no displayed message: the caller falls back to
+        // the compose details.
+        return null
+    }
+}
+
+/**
  * Checks if a message is currently displayed in the active tab.
  * @returns True if a message is displayed, false otherwise.
  */
 export async function isMessageDisplayed(): Promise<boolean> {
     const tabs = await messenger.tabs.query({ active: true, currentWindow: true })
-    const messageDisplayed = await messenger.messageDisplay.getDisplayedMessage(tabs[0].id)
+    const messageDisplayed = await getDisplayedMessage(tabs[0].id)
 
     return !!messageDisplayed;
 }

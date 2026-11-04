@@ -21,6 +21,8 @@
     "test:single": "jest -t"
   },
   "devDependencies": {
+    "@parcel/optimizer-data-url": "^2.16.4",
+    "@parcel/transformer-inline-string": "^2.16.4",
     "@parcel/transformer-sass": "^2.16",
     "@types/jest": "^30.0",
     "@types/thunderbird-webext-browser": "^127.0.0",

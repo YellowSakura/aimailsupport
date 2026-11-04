@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, ...
 
 ## Project overview
 
-AI Mail Support is a Thunderbird WebExtension add-on (manifest v2) that integrates LLM capabilities into email workflows. It supports multiple LLM providers (Anthropic Claude, Google Gemini, OpenAI GPT, SpaceXAI Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio and vLLM), plus a generic "OpenAI API compatible" provider for any other service speaking the OpenAI protocol (llama.cpp, ...), through a provider abstraction layer.
+AI Mail Support is a Thunderbird WebExtension add-on (manifest v3) that integrates LLM capabilities into email workflows. It supports multiple LLM providers (Anthropic Claude, Google Gemini, OpenAI GPT, SpaceXAI Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio and vLLM), plus a generic "OpenAI API compatible" provider for any other service speaking the OpenAI protocol (llama.cpp, ...), through a provider abstraction layer.
 
 ## Build & development commands
 
@@ -57,9 +57,13 @@ Never move a shared implementation of those operations onto GenericProvider: eve
 7. Add a `describe` block in `test/llmprovider.test.ts`.
 
 ### Entry points (defined in `src/manifest.json`)
-- **`src/ts/background.ts`** — Background script (MV2 background page, loaded as an ES module): creates context menus, handles message routing, delegates to LLM providers. This is the main orchestration hub.
+- **`src/ts/background.ts`** — Background script (MV3 event page, loaded as an ES module): creates context menus, handles message routing, delegates to LLM providers. This is the main orchestration hub.
 - **`src/ts/outputDisplay.ts`** — Popup that displays AI-generated responses and handles text-to-speech.
 - **`src/ts/promptDisplay.ts`** — Popup for custom prompt input.
+
+These two scripts run inside the email page, which cannot load `moz-extension://` URLs (the load fails with a security error). Their shadow-DOM stylesheet and icon are therefore inlined at build time through Parcel's `bundle-text:` / `data-url:` imports (typed in `src/ts/types/parcel.d.ts`): never reference add-on files from them via `runtime.getURL()`.
+
+The background is non-persistent: the script runs again at every wake-up. Menus are rebuilt by `setupMenus()` (removeAll + create) and the content scripts are registered only if missing, otherwise duplicate IDs make the calls fail. Module-level state such as `pendingRequests` is lost on suspension.
 - **`src/html/options.html`** — Settings page, uses `posthtml-include` to compose provider-specific partials from `src/html/partials/`.
 - **`src/ts/options/`** — Settings page logic: `options.ts` is the main module, `optionsModelList.ts` populates the model `<select>` of every provider exposing a `static getModels()` (Groq, LM Studio, Ollama, OpenAI API compatible, OpenRouter, vLLM) and `optionsOpenai.ts` handles the OpenAI text-to-speech controls. All are loaded as `<script type="module">` from `options.html`.
 
@@ -86,7 +90,7 @@ Two locales: English (`src/locales/en-messages.json`) and Italian (`src/locales/
 ## Key globals
 
 The codebase uses `messenger` and `browser` as global objects (Thunderbird WebExtension APIs). ESLint is configured to recognize these.  
-TypeScript types come from `@types/thunderbird-webext-browser`.
+TypeScript types come from `@types/thunderbird-webext-browser` (latest release 127.0.0, no maintained alternative exists), which does not match the APIs the add-on targets: it lacks `messenger.scripting` and types `messageDisplay.getDisplayedMessages()` as an array instead of a `MessageList`. A wrong signature compiles fine and only fails at runtime: check every new call against https://webextension-api.thunderbird.net/en/mv3/.
 
 ## Dependencies of note
 

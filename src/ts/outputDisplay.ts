@@ -2,6 +2,11 @@ import { ChartUtils } from './helpers/chartUtils'
 import { logMessage } from './helpers/utils'
 import { marked } from 'marked'
 
+// Stylesheet and icon are inlined into the script, since the email page cannot
+// load moz-extension:// URLs: the panel must not reference any add-on file.
+import * as css from 'bundle-text:../sass/outputDisplay.scss'
+import botIcon from 'data-url:../../ai-mail-support/images/bot-icon-color-64.webp'
+
 /**
  * Holds the raw markdown of the last AI response displayed in this document,
  * as received from the provider and before being rendered to HTML.
@@ -231,16 +236,15 @@ function createOutputDisplay(): void {
     amsInnerResponse.id = 'amsInnerResponse'
     shadowRoot.appendChild(amsInnerResponse)
 
-    // Add the CSS file to the shadow root
-    const cssLink = document.createElement('link')
-    cssLink.rel = 'stylesheet'
-    cssLink.href = browser.runtime.getURL('/outputDisplay/outputDisplay.css')
-    amsInnerResponse.appendChild(cssLink)
+    // Add the stylesheet to the shadow root
+    const style = document.createElement('style')
+    style.textContent = css
+    amsInnerResponse.appendChild(style)
 
     // Contents -->
     const image: HTMLImageElement = document.createElement('img')
     image.id = 'amsImage'
-    image.src = browser.runtime.getURL('/images/bot-icon-color-64.webp')
+    image.src = botIcon
     amsInnerResponse.appendChild(image)
 
     const content: HTMLDivElement = document.createElement('div')

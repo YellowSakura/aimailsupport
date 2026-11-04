@@ -4,7 +4,7 @@
 [![TypeScript](https://shields.io/badge/TypeScript-3178C6?logo=TypeScript&logoColor=FFF&style=flat-square)](https://www.typescriptlang.org)
 [![Thunderbird](https://img.shields.io/badge/Thunderbird-147ee1?logo=thunderbird&logoColor=white&style=flat-square)](https://www.thunderbird.net)
 
-<img align="left" width="100px" src="docs/bot-icon-color-512.webp">
+<img align="left" width="100px" src="docs/bot-icon-color-512.avif">
 
 Thunderbird add-on designed to enhance both professional and personal email management.  
 This add-on integrates a range of AI (LLM) features to streamline your inbox experience.
@@ -67,11 +67,11 @@ After installing the add-on, you can configure the desired LLM service provider 
 
 You can access the settings by going to `Tools → Add-ons and Themes`, and then selecting the wrench icon next to AI Mail Support.
 
-<p align="center" width="100%"><img alt="Add-on preferences" src="docs/screen/screen-preferences.webp"></p>
+<p align="center" width="100%"><img alt="Add-on preferences" src="docs/screen/screen-preferences.avif"></p>
 
 Based on the LLM choice, additional specific options will become available. For example, below is the screenshot of all possible configurations when OpenAI is selected as the provider.
 
-<p align="center" width="100%"><img alt="Add-on preferences for OpenAI" src="docs/screen/screen-preferences-openai.webp"></p>
+<p align="center" width="100%"><img alt="Add-on preferences for OpenAI" src="docs/screen/screen-preferences-openai.avif"></p>
 
 Typically, an authentication key needs to be configured; the specific method depends on the LLM provider.  
 In the options, there will be a quick link to the official website with useful details.
@@ -80,23 +80,23 @@ Once the add-on is configured, you can interact with the AI management features 
 
 1. In the email view, via the "AI support" menu:
 
-<p align="center" width="100%"><img alt="AI support integration in email view" src="docs/screen/screen-view-email.webp"></p>
+<p align="center" width="100%"><img alt="AI support integration in email view" src="docs/screen/screen-view-email.avif"></p>
 
 2. In the email composition or editing window, by selecting "AI support" in the top right:
 
-<p align="center" width="100%"><img alt="AI support integration in email composition or editing window" src="docs/screen/screen-compose-email.webp"></p>
+<p align="center" width="100%"><img alt="AI support integration in email composition or editing window" src="docs/screen/screen-compose-email.avif"></p>
 
 3. By selecting any text in either the email viewing or composition window, in the "AI Mail Support" section of the context menu:
 
-<p align="center" width="100%"><img alt="AI support integration in selected text" src="docs/screen/screen-selected-text.webp"></p>
+<p align="center" width="100%"><img alt="AI support integration in selected text" src="docs/screen/screen-selected-text.avif"></p>
 
 Regardless of how a request for processing is made, the output (audio or text) will be displayed in a dedicated pop-up at the bottom of the mail client.
 
-<p align="center" width="100%"><img alt="Output" src="docs/screen/screen-output.webp"></p>
+<p align="center" width="100%"><img alt="Output" src="docs/screen/screen-output.avif"></p>
 
 Whether in the email viewing or composition window, you can always enable the custom prompt feature to receive even more relevant responses tailored to your needs.
 
-<p align="center" width="100%"><img alt="Custom prompt" src="docs/screen/screen-custom-prompt.webp"></p>
+<p align="center" width="100%"><img alt="Custom prompt" src="docs/screen/screen-custom-prompt.avif"></p>
 
 ### Owl for Exchange bug
 
@@ -197,6 +197,8 @@ AI Mail Support for Thunderbird aims to make use of a minimal set of permissions
   Used to read the content of an existing email in the viewing window, see https://webextension-api.thunderbird.net/en/latest/messages.html#permissions.
 - messagesModify: Read and modify your email messages as they are displayed to you.  
   Used to modify the content of an existing email in the viewing window, see https://webextension-api.thunderbird.net/en/latest/messageDisplayScripts.html#permissions.
+- scripting: Required to use the `messenger.scripting.*` functions.  
+  Used to show the response and custom prompt panels inside the email being viewed or composed, see https://webextension-api.thunderbird.net/en/esr-mv3/scripting.messageDisplay.html#permissions.
 - sensitiveDataUpload: Email content is sent to the selected LLM service provider for processing, based on your choices in the add-on's settings.
 - storage: Enables the add-on to store and retrieve data, and listen for changes to stored items.  
   Used to store user settings, see https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage.

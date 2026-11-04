@@ -23,359 +23,412 @@ const pendingRequests = new Map<number, { provider: GenericProvider, isStoppedBy
  */
 const STREAM_FLUSH_INTERVAL = 100
 
-// Create the menu entries -->
-const menuIdAnalyzeIntent = messenger.menus.create({
-    id: 'aiAnalyzeIntent',
-    title: browser.i18n.getMessage('mailAnalyzeIntent'),
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+// Menu entry IDs, shared by setupMenus(), the click handler and
+// updateMenuVisibility().
+const menuIdAnalyzeIntent = 'aiAnalyzeIntent'
+const menuIdExplain = 'aiExplain'
+const menuIdSummarize = 'aiSummarize'
+const subMenuIdRephrase = 'aiSubMenuRephrase'
+const menuIdRephraseStandard = 'aiRephraseStandard'
+const menuIdRephraseFluid = 'aiRephraseFluid'
+const menuIdRephraseCreative = 'aiRephraseCreative'
+const menuIdRephraseSimple = 'aiRephraseSimple'
+const menuIdRephraseFormal = 'aiRephraseFormal'
+const menuIdRephraseAcademic = 'aiRephraseAcademic'
+const menuIdRephraseExpanded = 'aiRephraseExpanded'
+const menuIdRephraseShortened = 'aiRephraseShortened'
+const menuIdRephrasePolite = 'aiRephrasePolite'
+const subMenuIdSuggestReply = 'aiSubMenuSuggestReply'
+const menuIdSuggestReplyStandard = 'aiSuggestReplyStandard'
+const menuIdSuggestReplyFluid = 'aiSuggestReplyFluid'
+const menuIdSuggestReplyCreative = 'aiSuggestReplyCreative'
+const menuIdSuggestReplySimple = 'aiSuggestReplySimple'
+const menuIdSuggestReplyFormal = 'aiSuggestReplyFormal'
+const menuIdSuggestReplyAcademic = 'aiSuggestReplyAcademic'
+const menuIdSuggestReplyExpanded = 'aiSuggestReplyExpanded'
+const menuIdSuggestReplyShortened = 'aiSuggestReplyShortened'
+const menuIdSuggestReplyPolite = 'aiSuggestReplyPolite'
+const subMenuIdSummarize = 'aiSubMenuSummarize'
+const menuIdSummarizeAndText2Speech = 'aiSummarizeAndText2Speech'
+const menuIdText2Speech = 'aiText2Speech'
+const menuIdTranslate = 'aiTranslate'
+const subMenuIdTranslateAnd = 'aiSubMenuTranslate'
+const menuIdTranslateAndSummarize = 'aiTranslateAndSummarize'
+const menuIdTranslateAndText2Speech = 'aiTranslateAndText2Speech'
+const menuIdTranslateSeparator = 'aiTranslateSeparator'
+const menuIdModerate = 'aiModerate'
+const menuIdCheckErrors = 'aiCheckErrors'
+const menuIdSuggestImprovements = 'aiSuggestImprovements'
+const menuIdCustomPrompt = 'aiCustomPrompt'
+const menuIdOptions = 'aiOptions'
 
-const menuIdExplain = messenger.menus.create({
-    id: 'aiExplain',
-    title: browser.i18n.getMessage('mailExplain'),
-    contexts: [
-        'compose_action_menu',
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+/**
+ * Creates all the menu entries from scratch.
+ *
+ * The background is an event page: the script runs again at every wake-up,
+ * while the menus created before may still exist. Removing them first avoids
+ * "duplicate ID" errors and realigns the dynamic translation entries.
+ */
+async function setupMenus(): Promise<void> {
+    await messenger.menus.removeAll()
+    translationMenuItemIds = []
 
-const menuIdSummarize = messenger.menus.create({
-    id: 'aiSummarize',
-    title: browser.i18n.getMessage('mailSummarize'),
-    contexts: [
-        'compose_action_menu',
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdAnalyzeIntent,
+        title: browser.i18n.getMessage('mailAnalyzeIntent'),
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-// Rephrase submenu -->
-const subMenuIdRephrase = messenger.menus.create({
-    id: 'aiSubMenuRephrase',
-    title: browser.i18n.getMessage('mailRephrase'),
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdExplain,
+        title: browser.i18n.getMessage('mailExplain'),
+        contexts: [
+            'compose_action_menu',
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdRephraseStandard = messenger.menus.create({
-    id: 'aiRephraseStandard',
-    title: browser.i18n.getMessage('mailRephrase.standard'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSummarize,
+        title: browser.i18n.getMessage('mailSummarize'),
+        contexts: [
+            'compose_action_menu',
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdRephraseFluid = messenger.menus.create({
-    id: 'aiRephraseFluid',
-    title: browser.i18n.getMessage('mailRephrase.fluid'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    // Rephrase submenu -->
+    messenger.menus.create({
+        id: subMenuIdRephrase,
+        title: browser.i18n.getMessage('mailRephrase'),
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseCreative = messenger.menus.create({
-    id: 'aiRephraseCreative',
-    title: browser.i18n.getMessage('mailRephrase.creative'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseStandard,
+        title: browser.i18n.getMessage('mailRephrase.standard'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseSimple = messenger.menus.create({
-    id: 'aiRephraseSimple',
-    title: browser.i18n.getMessage('mailRephrase.simple'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseFluid,
+        title: browser.i18n.getMessage('mailRephrase.fluid'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseFormal = messenger.menus.create({
-    id: 'aiRephraseFormal',
-    title: browser.i18n.getMessage('mailRephrase.formal'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseCreative,
+        title: browser.i18n.getMessage('mailRephrase.creative'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseAcademic = messenger.menus.create({
-    id: 'aiRephraseAcademic',
-    title: browser.i18n.getMessage('mailRephrase.academic'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseSimple,
+        title: browser.i18n.getMessage('mailRephrase.simple'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseExpanded = messenger.menus.create({
-    id: 'aiRephraseExpanded',
-    title: browser.i18n.getMessage('mailRephrase.expanded'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseFormal,
+        title: browser.i18n.getMessage('mailRephrase.formal'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephraseShortened = messenger.menus.create({
-    id: 'aiRephraseShortened',
-    title: browser.i18n.getMessage('mailRephrase.shortened'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseAcademic,
+        title: browser.i18n.getMessage('mailRephrase.academic'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdRephrasePolite = messenger.menus.create({
-    id: 'aiRephrasePolite',
-    title: browser.i18n.getMessage('mailRephrase.polite'),
-    parentId: subMenuIdRephrase,
-    contexts: [
-        'selection'
-    ]
-})
-// <-- rephrase submenu
+    messenger.menus.create({
+        id: menuIdRephraseExpanded,
+        title: browser.i18n.getMessage('mailRephrase.expanded'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-// Suggest reply submenu -->
-const subMenuIdSuggestReply = messenger.menus.create({
-    id: 'aiSubMenuSuggestReply',
-    title: browser.i18n.getMessage('mailSuggestReply'),
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephraseShortened,
+        title: browser.i18n.getMessage('mailRephrase.shortened'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdSuggestReplyStandard = messenger.menus.create({
-    id: 'aiSuggestReplyStandard',
-    title: browser.i18n.getMessage('mailSuggestReply.standard'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdRephrasePolite,
+        title: browser.i18n.getMessage('mailRephrase.polite'),
+        parentId: subMenuIdRephrase,
+        contexts: [
+            'selection'
+        ]
+    })
+    // <-- rephrase submenu
 
-const menuIdSuggestReplyFluid = messenger.menus.create({
-    id: 'aiSuggestReplyFluid',
-    title: browser.i18n.getMessage('mailSuggestReply.fluid'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    // Suggest reply submenu -->
+    messenger.menus.create({
+        id: subMenuIdSuggestReply,
+        title: browser.i18n.getMessage('mailSuggestReply'),
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyCreative = messenger.menus.create({
-    id: 'aiSuggestReplyCreative',
-    title: browser.i18n.getMessage('mailSuggestReply.creative'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyStandard,
+        title: browser.i18n.getMessage('mailSuggestReply.standard'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplySimple = messenger.menus.create({
-    id: 'aiSuggestReplySimple',
-    title: browser.i18n.getMessage('mailSuggestReply.simple'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyFluid,
+        title: browser.i18n.getMessage('mailSuggestReply.fluid'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyFormal = messenger.menus.create({
-    id: 'aiSuggestReplyFormal',
-    title: browser.i18n.getMessage('mailSuggestReply.formal'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyCreative,
+        title: browser.i18n.getMessage('mailSuggestReply.creative'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyAcademic = messenger.menus.create({
-    id: 'aiSuggestReplyAcademic',
-    title: browser.i18n.getMessage('mailSuggestReply.academic'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplySimple,
+        title: browser.i18n.getMessage('mailSuggestReply.simple'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyExpanded = messenger.menus.create({
-    id: 'aiSuggestReplyExpanded',
-    title: browser.i18n.getMessage('mailSuggestReply.expanded'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyFormal,
+        title: browser.i18n.getMessage('mailSuggestReply.formal'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyShortened = messenger.menus.create({
-    id: 'aiSuggestReplyShortened',
-    title: browser.i18n.getMessage('mailSuggestReply.shortened'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyAcademic,
+        title: browser.i18n.getMessage('mailSuggestReply.academic'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSuggestReplyPolite = messenger.menus.create({
-    id: 'aiSuggestReplyPolite',
-    title: browser.i18n.getMessage('mailSuggestReply.polite'),
-    parentId: subMenuIdSuggestReply,
-    contexts: [
-        'compose_action_menu'
-    ]
-})
-// <-- suggest reply submenu
+    messenger.menus.create({
+        id: menuIdSuggestReplyExpanded,
+        title: browser.i18n.getMessage('mailSuggestReply.expanded'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-// Summarize submenu -->
-const subMenuIdSummarize = messenger.menus.create({
-    id: 'aiSubMenuSummarize',
-    title: browser.i18n.getMessage('mailSummarizeAnd'),
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestReplyShortened,
+        title: browser.i18n.getMessage('mailSuggestReply.shortened'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
 
-const menuIdSummarizeAndText2Speech = messenger.menus.create({
-    id: 'aiSummarizeAndText2Speech',
-    title: browser.i18n.getMessage('mailListen'),
-    parentId: subMenuIdSummarize,
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
-// <-- summarize submenu
+    messenger.menus.create({
+        id: menuIdSuggestReplyPolite,
+        title: browser.i18n.getMessage('mailSuggestReply.polite'),
+        parentId: subMenuIdSuggestReply,
+        contexts: [
+            'compose_action_menu'
+        ]
+    })
+    // <-- suggest reply submenu
 
-const menuIdText2Speech = messenger.menus.create({
-    id: 'aiText2Speech',
-    title: browser.i18n.getMessage('mailListen'),
-    contexts: [
-        'selection'
-    ]
-})
+    // Summarize submenu -->
+    messenger.menus.create({
+        id: subMenuIdSummarize,
+        title: browser.i18n.getMessage('mailSummarizeAnd'),
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdTranslate = messenger.menus.create({
-    id: 'aiTranslate',
-    title: browser.i18n.getMessage('mailTranslate'),
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSummarizeAndText2Speech,
+        title: browser.i18n.getMessage('mailListen'),
+        parentId: subMenuIdSummarize,
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
+    // <-- summarize submenu
 
-// Translate submenu -->
-const subMenuIdTranslateAnd = messenger.menus.create({
-    id: 'aiSubMenuTranslate',
-    title: browser.i18n.getMessage('mailTranslateAnd'),
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdText2Speech,
+        title: browser.i18n.getMessage('mailListen'),
+        contexts: [
+            'selection'
+        ]
+    })
 
-const menuIdTranslateAndSummarize = messenger.menus.create({
-    id: 'aiTranslateAndSummarize',
-    title: browser.i18n.getMessage('mailSummarizeAndAfter'),
-    parentId: subMenuIdTranslateAnd,
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdTranslate,
+        title: browser.i18n.getMessage('mailTranslate'),
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdTranslateAndText2Speech = messenger.menus.create({
-    id: 'aiTranslateAndText2Speech',
-    title: browser.i18n.getMessage('mailListenAndAfter'),
-    parentId: subMenuIdTranslateAnd,
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    // Translate submenu -->
+    messenger.menus.create({
+        id: subMenuIdTranslateAnd,
+        title: browser.i18n.getMessage('mailTranslateAnd'),
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-// Separator for the message display action menu
-const menuIdTranslateSeparator = messenger.menus.create({
-    id: "aiTranslateSeparator",
-    type: 'separator',
-    parentId: subMenuIdTranslateAnd,
-    contexts: [
-        'message_display_action_menu',
-        'selection'
-    ],
-    visible: false
-})
+    messenger.menus.create({
+        id: menuIdTranslateAndSummarize,
+        title: browser.i18n.getMessage('mailSummarizeAndAfter'),
+        parentId: subMenuIdTranslateAnd,
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-// Translations into the (optional) target languages selected by the user
-updateMenuWithUserTranslationPreferences()
-// <-- translate submenu
+    messenger.menus.create({
+        id: menuIdTranslateAndText2Speech,
+        title: browser.i18n.getMessage('mailListenAndAfter'),
+        parentId: subMenuIdTranslateAnd,
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdModerate = messenger.menus.create({
-    id: 'aiModerate',
-    title: browser.i18n.getMessage('mailModerate'),
-    contexts: [
-        'message_display_action_menu'
-    ]
-})
+    // Separator for the message display action menu
+    messenger.menus.create({
+        id: menuIdTranslateSeparator,
+        type: 'separator',
+        parentId: subMenuIdTranslateAnd,
+        contexts: [
+            'message_display_action_menu',
+            'selection'
+        ],
+        visible: false
+    })
 
-const menuIdCheckErrors = messenger.menus.create({
-    id: 'aiCheckErrors',
-    title: browser.i18n.getMessage('mailCheckErrors'),
-    contexts: [
-        'compose_action_menu',
-        'selection'
-    ]
-})
+    // Translations into the (optional) target languages selected by the user
+    await updateMenuWithUserTranslationPreferences()
+    // <-- translate submenu
 
-const menuIdSuggestImprovements = messenger.menus.create({
-    id: 'aiSuggestImprovements',
-    title: browser.i18n.getMessage('mailSuggestImprovements'),
-    contexts: [
-        'compose_action_menu',
-        'message_display_action_menu',
-        'selection'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdModerate,
+        title: browser.i18n.getMessage('mailModerate'),
+        contexts: [
+            'message_display_action_menu'
+        ]
+    })
 
-const menuIdCustomPrompt = messenger.menus.create({
-    id: 'aiCustomPrompt',
-    title: browser.i18n.getMessage('mailCustomPrompt'),
-    contexts: [
-        'compose_action_menu',
-        'message_display_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdCheckErrors,
+        title: browser.i18n.getMessage('mailCheckErrors'),
+        contexts: [
+            'compose_action_menu',
+            'selection'
+        ]
+    })
 
-// Separator for the message display action menu
-messenger.menus.create({
-    id: 'aiMessageDisplayActionMenuSeparator1',
-    type: 'separator',
-    contexts: [
-        'message_display_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdSuggestImprovements,
+        title: browser.i18n.getMessage('mailSuggestImprovements'),
+        contexts: [
+            'compose_action_menu',
+            'message_display_action_menu',
+            'selection'
+        ]
+    })
 
-const menuIdOptions = messenger.menus.create({
-    id: 'aiOptions',
-    title: browser.i18n.getMessage('options'),
-    contexts: [
-        'message_display_action_menu'
-    ]
-})
+    messenger.menus.create({
+        id: menuIdCustomPrompt,
+        title: browser.i18n.getMessage('mailCustomPrompt'),
+        contexts: [
+            'compose_action_menu',
+            'message_display_action_menu'
+        ]
+    })
 
-// Invocation of the method to handle the visibility of menu options based on the
-// user-selected LLM.
-// This ensures that all menu items are properly handled at add-on startup.
-updateMenuVisibility()
-// <-- create the menu entries
+    // Separator for the message display action menu
+    messenger.menus.create({
+        id: 'aiMessageDisplayActionMenuSeparator1',
+        type: 'separator',
+        contexts: [
+            'message_display_action_menu'
+        ]
+    })
+
+    messenger.menus.create({
+        id: menuIdOptions,
+        title: browser.i18n.getMessage('options'),
+        contexts: [
+            'message_display_action_menu'
+        ]
+    })
+
+    // Invocation of the method to handle the visibility of menu options based on the
+    // user-selected LLM.
+    // This ensures that all menu items are properly handled at add-on startup.
+    await updateMenuVisibility()
+}
+
+// Handlers needing the menus wait for this promise, since an incoming event may
+// be the very one that woke the background up.
+const menusReady = setupMenus()
 
 // Register a listener for the menus.onClicked events
 messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, tab: messenger.tabs.Tab) => {
@@ -389,7 +442,7 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
     // - Custom prompt: shows the prompt input popup (LLM processing is
     //   deferred until the user submits the prompt via onMessage listener)
     // -->
-    if([menuIdOptions, menuIdCustomPrompt].includes(info.menuItemId)) {
+    if([menuIdOptions, menuIdCustomPrompt].includes(info.menuItemId as string)) {
         if(info.menuItemId == menuIdOptions) {
             browser.runtime.openOptionsPage()
         }
@@ -435,7 +488,7 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
     }
     else if([menuIdRephraseStandard, menuIdRephraseFluid, menuIdRephraseCreative, menuIdRephraseSimple,
             menuIdRephraseFormal, menuIdRephraseAcademic, menuIdRephraseExpanded, menuIdRephraseShortened,
-            menuIdRephrasePolite].includes(info.menuItemId)) {
+            menuIdRephrasePolite].includes(info.menuItemId as string)) {
         // Extracts the tone of voice from the menuItemId by taking a substring
         // starting from the 10th character.
         // The value 10 corresponds to the length of the string 'aiRephrase',
@@ -449,7 +502,7 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
     }
     else if([menuIdSuggestReplyStandard, menuIdSuggestReplyFluid, menuIdSuggestReplyCreative, menuIdSuggestReplySimple,
             menuIdSuggestReplyFormal, menuIdSuggestReplyAcademic, menuIdSuggestReplyExpanded, menuIdSuggestReplyShortened,
-            menuIdSuggestReplyPolite].includes(info.menuItemId)) {
+            menuIdSuggestReplyPolite].includes(info.menuItemId as string)) {
         // Extracts the tone of voice from the menuItemId by taking a substring
         // starting from the 14th character.
         // The value 14 corresponds to the length of the string 'aiSuggestReply',
@@ -545,6 +598,7 @@ browser.runtime.onMessage.addListener(async (message, sender) => {
     // speech enables the related menu entries, which are disabled again as soon as
     // a model without that capability is selected.
     if (message.type === 'optionsChanged') {
+        await menusReady
         updateMenuVisibility()
         updateMenuWithUserTranslationPreferences()
     }
@@ -609,39 +663,41 @@ browser.runtime.onMessage.addListener(async (message, sender) => {
 })
 
 /**
- * Using the messageDisplayScripts API for customizing the content displayed when
- * viewing a message.
+ * Files injected when a message is displayed or composed.
  *
- * For more information check the docs at:
- * https://webextension-api.thunderbird.net/en/stable/messageDisplayScripts.html
+ * The CSS only styles the outer containers living in the page DOM: the panels
+ * themselves are inside a shadow DOM and carry their stylesheet bundled in the
+ * script.
  */
-messenger.messageDisplayScripts.register({
-    js: [
-        { file: '/outputDisplay/outputDisplay.js' },
-        { file: '/promptDisplay/promptDisplay.js' }
-    ],
-    css: [
-        { file: '/outputDisplay/outputDisplay.css' },
-        { file: '/promptDisplay/promptDisplay.css' }
-    ]
-})
+const contentScriptFiles = {
+    js: ['/outputDisplay/outputDisplay.js', '/promptDisplay/promptDisplay.js'],
+    css: ['/outputDisplay/outputDisplay.css', '/promptDisplay/promptDisplay.css']
+}
 
 /**
- * Using the composeScripts API for customizing the content displayed when create
- * or edit a message.
+ * Registers the content scripts through the scripting APIs.
+ *
+ * The registration may survive the suspension of the background page, and
+ * registering an ID that already exists makes the whole call fail: the scripts
+ * are therefore registered only when missing.
  *
  * For more information check the docs at:
- * https://webextension-api.thunderbird.net/en/stable/composeScripts.html
+ * https://webextension-api.thunderbird.net/en/esr-mv3/scripting.messageDisplay.html
+ * https://webextension-api.thunderbird.net/en/esr-mv3/scripting.compose.html
  */
-messenger.composeScripts.register({
-    js: [
-        { file: '/outputDisplay/outputDisplay.js' },
-        { file: '/promptDisplay/promptDisplay.js' }
-    ],
-    css: [
-        { file: '/outputDisplay/outputDisplay.css' },
-        { file: '/promptDisplay/promptDisplay.css' }
-    ]
+async function registerContentScripts(): Promise<void> {
+    // @types/thunderbird-webext-browser does not declare messenger.scripting.
+    const scripting = (messenger as any).scripting
+
+    for (const [api, id] of [[scripting.messageDisplay, 'amsMessageDisplay'], [scripting.compose, 'amsCompose']]) {
+        if ((await api.getRegisteredScripts()).length === 0) {
+            await api.registerScripts([{ id, ...contentScriptFiles }])
+        }
+    }
+}
+
+registerContentScripts().catch((error: Error) => {
+    logMessage(`Error registering the content scripts: ${error.message}`, 'error')
 })
 
 // The function manages the visibility of menu options based on the user-selected
