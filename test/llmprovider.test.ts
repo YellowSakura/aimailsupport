@@ -564,6 +564,44 @@ describe('MistralProvider', () => {
         // text returned at the end, so that the two paths stay interchangeable.
         expect(chunks.join('')).toBe(output)
     })
+
+    // The reasoning models return `content` as an array of typed blocks: a
+    // mocked fetch keeps these tests independent of the model being used.
+    describe('with a reasoning model', () => {
+        const thinkingBlock = { type: 'thinking', thinking: [{ type: 'text', text: 'Let me think' }] }
+
+        async function withMockedResponse<T>(body: string, operation: () => Promise<T>): Promise<T> {
+            const originalFetch = globalThis.fetch
+            globalThis.fetch = jest.fn().mockResolvedValue(new Response(body, { status: 200 })) as jest.MockedFunction<typeof fetch>
+
+            try {
+                return await operation()
+            } finally {
+                globalThis.fetch = originalFetch
+            }
+        }
+
+        test('should return only the text blocks', async () => {
+            const body = JSON.stringify({
+                choices: [{ message: { content: [thinkingBlock, { type: 'text', text: 'La riunione' }] } }]
+            })
+
+            expect(await withMockedResponse(body, () => provider.translateText('The meeting'))).toBe('La riunione')
+        })
+
+        test('should stream only the text blocks', async () => {
+            const body = ['', [thinkingBlock], [thinkingBlock, { type: 'text', text: 'La ' }], 'riunione']
+                .map(content => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`)
+                .join('') + 'data: [DONE]\n\n'
+            const chunks: string[] = []
+
+            const output = await withMockedResponse(body,
+                () => streamingProvider.summarizeText('The meeting', chunk => chunks.push(chunk)))
+
+            expect(output).toBe('La riunione')
+            expect(chunks).toEqual(['La ', 'riunione'])
+        })
+    })
 })
 
 // OllamaProvider tests

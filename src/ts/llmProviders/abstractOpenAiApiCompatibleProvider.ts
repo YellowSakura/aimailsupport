@@ -206,7 +206,7 @@ export abstract class OpenAiApiCompatibleProvider extends GenericProvider {
 
         if (!useStream) {
             const responseData = await response.json()
-            return responseData.choices[0].message.content
+            return OpenAiApiCompatibleProvider.extractTextContent(responseData.choices[0].message.content)
         }
 
         let fullText = ''
@@ -227,10 +227,10 @@ export abstract class OpenAiApiCompatibleProvider extends GenericProvider {
                 throw new Error(`${this.serviceLabel} error: ${event.error?.message ?? event.error}`)
             }
 
-            // Only `content` is taken: the reasoning models expose their
-            // thinking through `reasoning_content`, which must not end up in
-            // the answer shown to the user.
-            const delta: string = event.choices?.[0]?.delta?.content ?? ''
+            // Only the text of `content` is taken: the reasoning models expose
+            // their thinking through `reasoning_content` or dedicated blocks,
+            // which must not end up in the answer shown to the user.
+            const delta = OpenAiApiCompatibleProvider.extractTextContent(event.choices?.[0]?.delta?.content)
 
             if (delta) {
                 fullText += delta
@@ -239,6 +239,30 @@ export abstract class OpenAiApiCompatibleProvider extends GenericProvider {
         }, clearAbortSignalWithTimeout)
 
         return fullText
+    }
+
+    /**
+     * Extracts the text to show from the `content` of a message or of a
+     * streaming delta.
+     *
+     * It's usually a plain string, but the Mistral AI reasoning models return
+     * an array of typed blocks: only the `text` ones are part of the answer,
+     * while the `thinking` ones are discarded.
+     * https://docs.mistral.ai/capabilities/reasoning
+     *
+     * @param content - The `content` field returned by the service.
+     *
+     * @returns The text of the answer, empty when there is none.
+     */
+    private static extractTextContent(content: string | { type: string, text?: string }[] | null | undefined): string {
+        if (Array.isArray(content)) {
+            return content
+                .filter(block => block.type === 'text')
+                .map(block => block.text ?? '')
+                .join('')
+        }
+
+        return content ?? ''
     }
 
     /**
