@@ -64,6 +64,9 @@ Never move a shared implementation of those operations onto GenericProvider: eve
 These two scripts run inside the email page, which cannot load `moz-extension://` URLs (the load fails with a security error). Their shadow-DOM stylesheet and icon are therefore inlined at build time through Parcel's `bundle-text:` / `data-url:` imports (typed in `src/ts/types/parcel.d.ts`): never reference add-on files from them via `runtime.getURL()`.
 
 The background is non-persistent: the script runs again at every wake-up. Menus are rebuilt by `setupMenus()` (removeAll + create) and the content scripts are registered only if missing, otherwise duplicate IDs make the calls fail. Module-level state such as `pendingRequests` is lost on suspension.
+
+Thunderbird suspends the background after 30 seconds without extension API calls, and neither a pending `fetch` nor `tabs.sendMessage()` counts as activity: a slower request (e.g. a reasoning model) dies without any error, leaving the panel on the "thinking" message. Every call to an LLM provider made by `background.ts` must therefore go through `runTextOperation()` or be wrapped in `keepAlive()`. When testing this, don't open "Inspect" on the add-on, since attached developer tools can prevent the suspension: read the logs from the Error Console instead.
+
 - **`src/html/options.html`** — Settings page, uses `posthtml-include` to compose provider-specific partials from `src/html/partials/`.
 - **`src/ts/options/`** — Settings page logic: `options.ts` is the main module, `optionsModelList.ts` populates the model `<select>` of every provider exposing a `static getModels()` (Groq, LM Studio, Ollama, OpenAI API compatible, OpenRouter, vLLM) and `optionsOpenai.ts` handles the OpenAI text-to-speech controls. All are loaded as `<script type="module">` from `options.html`.
 

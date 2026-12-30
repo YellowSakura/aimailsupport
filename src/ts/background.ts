@@ -23,6 +23,12 @@ const pendingRequests = new Map<number, { provider: GenericProvider, isStoppedBy
  */
 const STREAM_FLUSH_INTERVAL = 100
 
+/**
+ * How often keepAlive() restarts the idle timer of the background, in
+ * milliseconds: it has to stay below the 30 seconds of Thunderbird.
+ */
+const KEEP_ALIVE_INTERVAL = 20000
+
 // Menu entry IDs, shared by setupMenus(), the click handler and
 // updateMenuVisibility().
 const menuIdAnalyzeIntent = 'aiAnalyzeIntent'
@@ -516,8 +522,8 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
     }
     else if(info.menuItemId == menuIdSummarizeAndText2Speech) {
         try {
-            const textSummarized = await llmProvider.summarizeText(textToBeProcessed)
-            const blob = await llmProvider.getSpeechFromText(textSummarized)
+            const textSummarized = await keepAlive(llmProvider.summarizeText(textToBeProcessed))
+            const blob = await keepAlive(llmProvider.getSpeechFromText(textSummarized))
 
             sendMessageToTab(tabId, {type: 'addAudio', content: blob})
         } catch (error) {
@@ -526,7 +532,7 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
         }
     }
     else if(info.menuItemId == menuIdText2Speech) {
-        llmProvider.getSpeechFromText(textToBeProcessed).then(blob => {
+        keepAlive(llmProvider.getSpeechFromText(textToBeProcessed)).then(blob => {
             sendMessageToTab(tabId, {type: 'addAudio', content: blob})
         }).catch(error => {
             sendMessageToTab(tabId, {type: 'showError', content: getLocalizedErrorMessage(error)})
@@ -556,8 +562,8 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
     }
     else if(info.menuItemId == menuIdTranslateAndText2Speech) {
         try {
-            const textTranslated = await llmProvider.translateText(textToBeProcessed)
-            const blob = await llmProvider.getSpeechFromText(textTranslated)
+            const textTranslated = await keepAlive(llmProvider.translateText(textToBeProcessed))
+            const blob = await keepAlive(llmProvider.getSpeechFromText(textTranslated))
 
             sendMessageToTab(tabId, {type: 'addAudio', content: blob})
         } catch (error) {
@@ -566,7 +572,7 @@ messenger.menus.onClicked.addListener(async (info: messenger.menus.OnClickData, 
         }
     }
     else if(info.menuItemId == menuIdModerate) {
-        llmProvider.moderateText(textToBeProcessed).then(moderatedResponse => {
+        keepAlive(llmProvider.moderateText(textToBeProcessed)).then(moderatedResponse => {
             sendMessageToTab(tabId, {type: 'addChart', content: moderatedResponse})
         }).catch(error => {
             sendMessageToTab(tabId, {type: 'showError', content: getLocalizedErrorMessage(error)})
@@ -843,6 +849,28 @@ async function updateMenuWithUserTranslationPreferences(): Promise<void> {
 }
 
 /**
+ * Keeps the background script running until the given operation is settled.
+ *
+ * Thunderbird suspends the background after 30 seconds without extension API
+ * calls, and neither a pending fetch nor tabs.sendMessage() counts as activity:
+ * a slower answer, as those of the reasoning models, would be lost without any
+ * error. The periodic API call has the only purpose of restarting that timer.
+ *
+ * @param operation - The operation in progress.
+ *
+ * @returns The same outcome of the operation, be it a result or an error.
+ */
+async function keepAlive<T>(operation: Promise<T>): Promise<T> {
+    const intervalId = setInterval(() => browser.runtime.getPlatformInfo(), KEEP_ALIVE_INTERVAL)
+
+    try {
+        return await operation
+    } finally {
+        clearInterval(intervalId)
+    }
+}
+
+/**
  * Runs an LLM operation producing text, forwarding the answer to the tab as it
  * is generated and keeping the handle used to interrupt it.
  *
@@ -901,13 +929,13 @@ async function runTextOperation(tabId: number, provider: GenericProvider,
     }
 
     try {
-        const fullText = await operation(chunk => {
+        const fullText = await keepAlive(operation(chunk => {
             buffer += chunk
 
             if (flushTimeoutId === null) {
                 flushTimeoutId = setTimeout(flush, STREAM_FLUSH_INTERVAL)
             }
-        })
+        }))
 
         if (flushTimeoutId !== null) {
             clearTimeout(flushTimeoutId)
