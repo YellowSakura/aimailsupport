@@ -23,24 +23,29 @@
   "devDependencies": {
     "@parcel/optimizer-data-url": "^2.16.4",
     "@parcel/transformer-inline-string": "^2.16.4",
-    "@parcel/transformer-sass": "^2.16",
-    "@types/jest": "^30.0",
+    "@parcel/transformer-sass": "^2.16.4",
+    "@types/jest": "^30.0.0",
     "@types/thunderbird-webext-browser": "^127.0.0",
-    "@typescript-eslint/eslint-plugin": "^8.32.1",
-    "@typescript-eslint/parser": "^8.32.1",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "buffer": "^6.0.3",
-    "dotenv": "^18.0",
-    "eslint": "^10.8",
-    "jest": "^30.0",
-    "jest-webextension-mock": "^4.0",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "jest": "^30.5.2",
+    "jest-webextension-mock": "^4.2.0",
     "json-minify": "^1.0.0",
-    "parcel": "^2.16",
+    "parcel": "^2.16.4",
     "posthtml-include": "^2.0.1",
-    "ts-jest": "^29.3.4",
-    "typescript-eslint": "^8.32.1"
+    "ts-jest": "^29.4.16",
+    "typescript-eslint": "^8.79.0"
   },
   "dependencies": {
     "@yellowsakura/js-pii-mask": ">=0.9.1",
-    "marked": "^18.0.0"
+    "marked": "^18.4.5"
+  },
+  "overrides": {
+    "@mischnic/json-sourcemap": {
+      "@lezer/lr": "1.4.13"
+    }
   }
 }

@@ -35,7 +35,7 @@ const configs: ConfigType = {
 
     anthropic: {
         apiKey: '',
-        model: 'claude-haiku-4-5'
+        model: 'claude-haiku-5-5'
     },
 
     deepseek: {
@@ -73,7 +73,7 @@ const configs: ConfigType = {
     openai: {
         apiKey: '',
         organizationId: '',
-        model: 'gpt-5.2',
+        model: 'gpt-5.6-luna',
 
         text2speech: {
             audioQuality: 'tts-1',
@@ -124,8 +124,10 @@ describe('AnthropicClaudeProvider', () => {
     configs.llmProvider = 'anthropic'
     configs.anthropic.apiKey = process.env.anthropic_api_key as string
 
-    const provider = ProviderFactory.getInstance(configs)
-    const streamingProvider = ProviderFactory.getInstance({ ...configs, streamResponses: true })
+    // The default model does not accept the temperature: as the options page
+    // does, null is passed so that the parameter is omitted from the requests.
+    const provider = ProviderFactory.getInstance({ ...configs, temperature: null })
+    const streamingProvider = ProviderFactory.getInstance({ ...configs, temperature: null, streamResponses: true })
 
     test('should be an instance of AnthropicClaudeProvider', () => {
         expect(provider).toBeInstanceOf(AnthropicClaudeProvider)
@@ -673,8 +675,10 @@ describe('OpenAiGptProvider', () => {
     configs.llmProvider = 'openai'
     configs.openai.apiKey = process.env.openai_api_key as string
 
-    const provider = ProviderFactory.getInstance(configs)
-    const streamingProvider = ProviderFactory.getInstance({ ...configs, streamResponses: true })
+    // The default model does not accept the temperature: as the options page
+    // does, null is passed so that the parameter is omitted from the requests.
+    const provider = ProviderFactory.getInstance({ ...configs, temperature: null })
+    const streamingProvider = ProviderFactory.getInstance({ ...configs, temperature: null, streamResponses: true })
 
     test('should be an instance of OpenAiGptProvider', () => {
         expect(provider).toBeInstanceOf(OpenAiGptProvider)

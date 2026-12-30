@@ -99,12 +99,13 @@
     <div class=form-group>
         <label for=anthropicModel data-l10n-ref=options.anthropic.model>&nbsp;</label>
         <select id=anthropicModel data-required>
+            <option value=claude-fable-5-2 data-no-temperature=true>Fable 5.2</option>
             <option value=claude-fable-5-1 data-no-temperature=true>Fable 5.1</option>
-            <option value=claude-fable-5 data-no-temperature=true>Fable 5</option>
+            <option value=claude-opus-5-6 data-no-temperature=true>Opus 5.6</option>
             <option value=claude-opus-5-5 data-no-temperature=true>Opus 5.5</option>
-            <option value=claude-opus-4-8 data-no-temperature=true>Opus 4.8</option>
-            <option selected value=claude-sonnet-5-5 data-no-temperature=true>Sonnet 5.5</option>
-            <option value=claude-sonnet-5 data-no-temperature=true>Sonnet 5</option>
+            <option selected value=claude-sonnet-5-6 data-no-temperature=true>Sonnet 5.6</option>
+            <option value=claude-sonnet-5-5 data-no-temperature=true>Sonnet 5.5</option>
+            <option value=claude-haiku-5-5 data-no-temperature=true>Haiku 5.5</option>
             <option value=claude-haiku-4-5>Haiku 4.5</option>
         </select>
     </div>
@@ -144,7 +145,8 @@
     <div class=form-group>
         <label for=googleModel data-l10n-ref=options.google.model>&nbsp;</label>
         <select id=googleModel data-required>
-            <option value=gemini-4-argon>Gemini 4 Argon</option>
+            <option value=gemini-4-carbon>Gemini 4 Carbon</option>
+            <option value=gemini-4-neon>Gemini 4 Neon</option>
             <option value=gemini-3.8-flash>Gemini 3.8 Flash</option>
             <option value=gemini-3.7-flash>Gemini 3.7 Flash</option>
             <option value=gemini-3.6-flash>Gemini 3.6 Flash</option>
@@ -227,6 +229,8 @@
     <div class=form-group>
         <label for=mistralModel data-l10n-ref=options.mistral.model>&nbsp;</label>
         <select id=mistralModel data-required>
+            <option value=mistral-5-0-nano data-no-temperature=true>Mistral 5 Nano (Public preview)</option>
+            <option value=mistral-5-0-flash data-no-temperature=true>Mistral 5 Flash (Public preview)</option>
             <option value=mistral-large-4>Mistral Large 4</option>
             <option value=mistral-large-latest>Mistral Large 3</option>
             <option selected value=mistral-medium-latest>Mistral Medium</option>
@@ -294,15 +298,14 @@
     <div class=form-group>
         <label for=openaiModel data-l10n-ref=options.openai.model>&nbsp;</label>
         <select id=openaiModel data-required>
-            <option value=gpt-6-astra data-no-temperature=true>GPT-6 Astra</option>
+            <option value=gpt-6.3-astra data-no-temperature=true>GPT-6.3 Astra</option>
+            <option value=gpt-6.2-sol data-no-temperature=true>GPT-6.2 Sol</option>
             <option value=gpt-6.1-sol data-no-temperature=true>GPT-6.1 Sol</option>
-            <option value=gpt-5.6-sol data-no-temperature=true>GPT-5.6 Sol</option>
+            <option value=gpt-6.1-terra data-no-temperature=true>GPT-6.1 Terra</option>
             <option value=gpt-5.6-terra data-no-temperature=true>GPT-5.6 Terra</option>
             <option value=gpt-6-luna data-no-temperature=true>GPT-6 Luna</option>
-            <option value=gpt-5.6-luna data-no-temperature=true>GPT-5.6 Luna</option>
+            <option selected value=gpt-5.6-luna data-no-temperature=true>GPT-5.6 Luna</option>
             <option value=gpt-5.5 data-no-temperature=true>GPT-5.5</option>
-            <option value=gpt-5.4>GPT-5.4</option>
-            <option selected value=gpt-5.2>GPT-5.2</option>
         </select>
     </div>
 
