@@ -205,16 +205,13 @@ export class GoogleGeminiProvider extends GenericProvider {
             throw new Error(`Google AI error: ${browser.i18n.getMessage('errorGoogleGeminiSafetyThresholdExceeded')}`)
         }
 
-        const parts = responseData.candidates[0].content.parts
-
-        // When thinking is enabled the answer is split across several parts, and
-        // the ones carrying the reasoning summary are flagged with "thought".
-        // The first part holding actual text and not marked as a thought is the
-        // answer, while the fallback on the last part covers the responses that
-        // come as a single part, as happens when thinking is turned off.
-        const textPart = parts.find((part: any) => !part.thought && part.text) || parts[parts.length - 1]
-
-        return textPart.text
+        // The answer can be split across several parts, which have to be joined,
+        // while the ones flagged with "thought" carry the reasoning summary and
+        // must not end up in the text shown to the user.
+        return responseData.candidates[0].content.parts
+            .filter((part: any) => !part.thought && part.text)
+            .map((part: any) => part.text)
+            .join('')
     }
 
     /**

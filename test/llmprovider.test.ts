@@ -335,6 +335,24 @@ describe('GoogleGeminiProvider', () => {
         // text returned at the end, so that the two paths stay interchangeable.
         expect(chunks.join('')).toBe(output)
     })
+
+    // The service splits the answer only occasionally: a mocked fetch makes the
+    // case reproducible.
+    test('should join all the parts of the answer, leaving out the thoughts', async () => {
+        const originalFetch = globalThis.fetch
+        globalThis.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({
+            candidates: [{
+                content: { parts: [{ text: 'Let me think', thought: true }, { text: 'The' }, { text: ' meeting' }] },
+                finishReason: 'STOP'
+            }]
+        }), { status: 200 })) as jest.MockedFunction<typeof fetch>
+
+        try {
+            expect(await provider.translateText('La riunione')).toBe('The meeting')
+        } finally {
+            globalThis.fetch = originalFetch
+        }
+    })
 })
 
 // GroqProvider tests
