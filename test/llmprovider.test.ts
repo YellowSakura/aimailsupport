@@ -1105,3 +1105,61 @@ describe('XaiGrokProvider', () => {
         expect(chunks.join('')).toBe(output)
     })
 })
+
+// Service timeout while streaming, on a mocked fetch: one provider for each
+// implementation of the stream parsing.
+describe('Service timeout while streaming', () => {
+    // [provider, reasoning event, text event]
+    const cases: [string, object, object][] = [
+        ['mistral',
+            { choices: [{ delta: { content: [{ type: 'thinking', thinking: [] }] } }] },
+            { choices: [{ delta: { content: 'a' } }] }],
+        ['openai',
+            { type: 'response.reasoning_summary_text.delta', delta: 'x' },
+            { type: 'response.output_text.delta', delta: 'a' }],
+        ['anthropic',
+            { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'x' } },
+            { type: 'content_block_delta', delta: { type: 'text_delta', text: 'a' } }],
+        ['google',
+            { candidates: [{ content: { parts: [{ thought: true, text: 'x' }] } }] },
+            { candidates: [{ content: { parts: [{ text: 'a' }] } }] }]
+    ]
+
+    // Sends an event every 50 ms, against a timeout of 200 ms
+    async function streamEvents(llmProvider: string, events: object[]): Promise<string> {
+        const originalFetch = globalThis.fetch
+        globalThis.fetch = (async (_url: string, { signal }: RequestInit) => new Response(new ReadableStream({
+            async start(controller) {
+                signal!.addEventListener('abort', () => controller.error(signal!.reason))
+
+                for (const event of events) {
+                    if (signal!.aborted) {
+                        return
+                    }
+
+                    controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`))
+                    await new Promise(resolve => setTimeout(resolve, 50))
+                }
+
+                if (!signal!.aborted) {
+                    controller.close()
+                }
+            }
+        }))) as typeof fetch
+
+        try {
+            return await ProviderFactory.getInstance({ ...configs, llmProvider, servicesTimeout: 0.2, streamResponses: true })
+                .summarizeText('Example of text', () => {})
+        } finally {
+            globalThis.fetch = originalFetch
+        }
+    }
+
+    test.each(cases)('should expire while %s is only sending its reasoning', async (name, reasoning, text) => {
+        await expect(streamEvents(name, [...Array(10).fill(reasoning), text])).rejects.toMatchObject({ name: 'AbortError' })
+    })
+
+    test.each(cases)('should not interrupt an answer already started by %s', async (name, _reasoning, text) => {
+        expect(await streamEvents(name, Array(10).fill(text))).toBe('a'.repeat(10))
+    })
+})

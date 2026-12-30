@@ -390,17 +390,12 @@ export class GenericProvider {
      * @param onData - Called with the raw payload of every event, already
      *        stripped of the `data:` prefix. The `[DONE]` terminator and the
      *        keep-alive comments are filtered out beforehand.
-     * @param onFirstChunk - Called once, as soon as the first bytes of the body
-     *        are read. It marks the moment the service actually started
-     *        answering, and it is where the callers disarm the timeout.
      */
-    protected async readSseStream(response: Response, onData: (data: string) => void,
-            onFirstChunk?: () => void): Promise<void> {
+    protected async readSseStream(response: Response, onData: (data: string) => void): Promise<void> {
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
 
         let buffer = ''
-        let isFirstChunk = true
 
         try {
             for (;;) {
@@ -408,11 +403,6 @@ export class GenericProvider {
 
                 if (done) {
                     break
-                }
-
-                if (isFirstChunk) {
-                    isFirstChunk = false
-                    onFirstChunk?.()
                 }
 
                 buffer += decoder.decode(value, { stream: true })

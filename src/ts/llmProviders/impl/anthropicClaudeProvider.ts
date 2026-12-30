@@ -162,8 +162,8 @@ export class AnthropicClaudeProvider extends GenericProvider {
         const response = await fetch('https://api.anthropic.com/v1/messages', requestOptions)
 
         // While streaming the timeout has to survive the headers, since the
-        // body is consumed afterwards: it is disarmed on the first chunk, as
-        // soon as the service actually starts answering.
+        // body is consumed afterwards: it is disarmed by the first text of the
+        // answer, since the reasoning coming before it is still waiting time.
         if (!useStream || !response.ok) {
             clearAbortSignalWithTimeout()
         }
@@ -206,7 +206,7 @@ export class AnthropicClaudeProvider extends GenericProvider {
      *
      * @param response - The streaming response returned by the service.
      * @param onChunk - Callback receiving the text as it is generated.
-     * @param onFirstChunk - Called as soon as the service starts answering.
+     * @param disarmTimeout - Disarms the timeout, called when the text arrives.
      *
      * @returns A promise that resolves to the whole generated text.
      *
@@ -214,7 +214,7 @@ export class AnthropicClaudeProvider extends GenericProvider {
      *         declined by the safety filters of the model.
      */
     private async readMessageStream(response: Response, onChunk: StreamCallback,
-            onFirstChunk: () => void): Promise<string> {
+            disarmTimeout: () => void): Promise<string> {
         let fullText = ''
 
         await this.readSseStream(response, data => {
@@ -232,6 +232,7 @@ export class AnthropicClaudeProvider extends GenericProvider {
             switch (event.type) {
                 case 'content_block_delta':
                     if (event.delta?.type === 'text_delta' && event.delta.text) {
+                        disarmTimeout()
                         fullText += event.delta.text
                         onChunk(event.delta.text)
                     }
@@ -248,7 +249,7 @@ export class AnthropicClaudeProvider extends GenericProvider {
                 case 'error':
                     throw new Error(`Anthropic error: ${event.error?.message ?? 'unknown streaming error'}`)
             }
-        }, onFirstChunk)
+        })
 
         return fullText
     }

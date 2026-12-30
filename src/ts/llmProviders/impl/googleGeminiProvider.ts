@@ -180,8 +180,8 @@ export class GoogleGeminiProvider extends GenericProvider {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${this.model}:${endpoint}`, requestOptions)
 
         // While streaming the timeout has to survive the headers, since the
-        // body is consumed afterwards: it is disarmed on the first chunk, as
-        // soon as the service actually starts answering.
+        // body is consumed afterwards: it is disarmed by the first text of the
+        // answer, since the reasoning coming before it is still waiting time.
         if (!useStream || !response.ok) {
             clearAbortSignalWithTimeout()
         }
@@ -225,7 +225,7 @@ export class GoogleGeminiProvider extends GenericProvider {
      *
      * @param response - The streaming response returned by the service.
      * @param onChunk - Callback receiving the text as it is generated.
-     * @param onFirstChunk - Called as soon as the service starts answering.
+     * @param disarmTimeout - Disarms the timeout, called when the text arrives.
      *
      * @returns A promise that resolves to the whole generated text.
      *
@@ -233,7 +233,7 @@ export class GoogleGeminiProvider extends GenericProvider {
      *         threshold of the model is exceeded.
      */
     private async readGenerateContentStream(response: Response, onChunk: StreamCallback,
-            onFirstChunk: () => void): Promise<string> {
+            disarmTimeout: () => void): Promise<string> {
         let fullText = ''
 
         await this.readSseStream(response, data => {
@@ -265,11 +265,12 @@ export class GoogleGeminiProvider extends GenericProvider {
 
             for (const part of candidate.content?.parts ?? []) {
                 if (!part.thought && part.text) {
+                    disarmTimeout()
                     fullText += part.text
                     onChunk(part.text)
                 }
             }
-        }, onFirstChunk)
+        })
 
         return fullText
     }

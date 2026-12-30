@@ -194,8 +194,8 @@ export abstract class OpenAiApiCompatibleProvider extends GenericProvider {
         const response = await fetch(`${this.baseUrl}/v1/chat/completions`, requestOptions)
 
         // While streaming the timeout has to survive the headers, since the
-        // body is consumed afterwards: it is disarmed on the first chunk, as
-        // soon as the service actually starts answering.
+        // body is consumed afterwards: it is disarmed by the first text of the
+        // answer, since the reasoning coming before it is still waiting time.
         if (!useStream || !response.ok) {
             clearAbortSignalWithTimeout()
         }
@@ -233,10 +233,11 @@ export abstract class OpenAiApiCompatibleProvider extends GenericProvider {
             const delta = OpenAiApiCompatibleProvider.extractTextContent(event.choices?.[0]?.delta?.content)
 
             if (delta) {
+                clearAbortSignalWithTimeout()
                 fullText += delta
                 onChunk(delta)
             }
-        }, clearAbortSignalWithTimeout)
+        })
 
         return fullText
     }

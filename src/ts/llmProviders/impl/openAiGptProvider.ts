@@ -171,8 +171,8 @@ export class OpenAiGptProvider extends OpenAiApiCompatibleProvider {
         const response = await fetch(`${this.baseUrl}/v1/responses`, requestOptions)
 
         // While streaming the timeout has to survive the headers, since the
-        // body is consumed afterwards: it is disarmed on the first chunk, as
-        // soon as the service actually starts answering.
+        // body is consumed afterwards: it is disarmed by the first text of the
+        // answer, since the reasoning coming before it is still waiting time.
         if (!useStream || !response.ok) {
             clearAbortSignalWithTimeout()
         }
@@ -211,14 +211,14 @@ export class OpenAiGptProvider extends OpenAiApiCompatibleProvider {
      *
      * @param response - The streaming response returned by the service.
      * @param onChunk - Callback receiving the text as it is generated.
-     * @param onFirstChunk - Called as soon as the service starts answering.
+     * @param disarmTimeout - Disarms the timeout, called when the text arrives.
      *
      * @returns A promise that resolves to the whole generated text.
      *
      * @throws An error if the stream carries a failure event.
      */
     private async readResponsesStream(response: Response, onChunk: StreamCallback,
-            onFirstChunk: () => void): Promise<string> {
+            disarmTimeout: () => void): Promise<string> {
         let fullText = ''
 
         await this.readSseStream(response, data => {
@@ -236,6 +236,7 @@ export class OpenAiGptProvider extends OpenAiApiCompatibleProvider {
             switch (event.type) {
                 case 'response.output_text.delta':
                     if (event.delta) {
+                        disarmTimeout()
                         fullText += event.delta
                         onChunk(event.delta)
                     }
@@ -246,7 +247,7 @@ export class OpenAiGptProvider extends OpenAiApiCompatibleProvider {
                 case 'error':
                     throw new Error(`${this.serviceLabel} error: ${event.response?.error?.message ?? event.message ?? 'unknown streaming error'}`)
             }
-        }, onFirstChunk)
+        })
 
         return fullText
     }
