@@ -329,6 +329,9 @@
     "options.mistral.apiKey.description": {
         "message": "Vai nella sezione <a href=\"https://console.mistral.ai/api-keys\">API keys</a> per recuperare o creare una chiave."
     },
+    "options.mistral.text2speech.model.voxtralMini": {
+        "message": "Voxtral Mini TTS"
+    },
     "options.mistral.model": {
         "message": "Modello*"
     },
@@ -392,29 +395,8 @@
     "options.openai.organizationId.description": {
         "message": "Per utenti che appartengono a più organizzazioni, il valore (opzionale) è usato per specificare quale organizzazione è usata per una chiamata, permettendo così un conteggio accurato."
     },
-    "options.openai.text2speech": {
-        "message": "Text 2 Speech:"
-    },
-    "options.openai.text2speech.audioQuality": {
-        "message": "Qualità audio*"
-    },
-    "options.openai.text2speech.audioQuality.tts1": {
-        "message": "Bassa latenza, minor qualità"
-    },
-    "options.openai.text2speech.audioQuality.tts1hd": {
-        "message": "Qualità più alta"
-    },
-    "options.openai.text2speech.audioQuality.ttsgpt4omini": {
-        "message": "Basato su GPT-4o mini"
-    },
-    "options.openai.text2speech.speed": {
-        "message": "Velocità* (<span class=\"monospace\"></span>x)"
-    },
-    "options.openai.text2speech.voice": {
-        "message": "Voce*"
-    },
-    "options.openai.text2speech.voice.description": {
-        "message": "L'anteprima delle voci è quella inglese proposta da OpenAI e non è influenzata dalle opzioni di configurazione presenti in questo pannello."
+    "options.openai.text2speech.model.realtimeMini": {
+        "message": "GPT Realtime Mini"
     },
     "options.openaicompatible.apiKey": {
         "message": "API Key (opzionale)"
@@ -475,6 +457,27 @@
     },
     "options.testSuccessful": {
         "message": "Test completato con successo!"
+    },
+    "options.text2speech": {
+        "message": "Text 2 Speech:"
+    },
+    "options.text2speech.model": {
+        "message": "Modello audio*"
+    },
+    "options.text2speech.preview": {
+        "message": "Anteprima"
+    },
+    "options.text2speech.preview.listen": {
+        "message": "Ascolta"
+    },
+    "options.text2speech.preview.text": {
+        "message": "Ciao, questa è un'anteprima della voce selezionata."
+    },
+    "options.text2speech.speed": {
+        "message": "Velocità (<span class=\"monospace\"></span>x)"
+    },
+    "options.text2speech.voice": {
+        "message": "Voce"
     },
     "options.translationLanguageCodes": {
         "message": "Lingue per traduzioni"

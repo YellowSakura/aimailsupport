@@ -437,6 +437,10 @@
         "message": "Go to the <a href=\"https://console.mistral.ai/api-keys\">API keys</a> section to retrieve or create a key.",
         "description": "Description of the API Key section with details on how to retrieve it from the official Mistral AI website."
     },
+    "options.mistral.text2speech.model.voxtralMini": {
+        "message": "Voxtral Mini TTS",
+        "description": "Description of the Voxtral Mini TTS audio model."
+    },
     "options.mistral.model": {
         "message": "Model*",
         "description": "Model to be used for all text processing: https://docs.mistral.ai/models."
@@ -521,37 +525,9 @@
         "message": "For users belonging to multiple organizations, the (optional) value is used to specify which organization is actually utilized for a call, allowing for accurate counting.",
         "description": "Description of the organization field: https://platform.openai.com/docs/api-reference/organization-optional."
     },
-    "options.openai.text2speech": {
-        "message": "Text 2 Speech:",
-        "description": "Label Text 2 Speech section."
-    },
-    "options.openai.text2speech.audioQuality": {
-        "message": "Audio quality*",
-        "description": "Description of audio quality models."
-    },
-    "options.openai.text2speech.audioQuality.tts1": {
-        "message": "Lowest latency, lower quality",
-        "description": "Description of low-latency, but lower-quality model."
-    },
-    "options.openai.text2speech.audioQuality.tts1hd": {
-        "message": "Higher quality",
-        "description": "Description of higher-quality model, but without guaranteed low latency."
-    },
-    "options.openai.text2speech.audioQuality.ttsgpt4omini": {
-        "message": "Powered by GPT-4o mini",
-        "description": "Description of model powered by GPT-4o mini."
-    },
-    "options.openai.text2speech.speed": {
-        "message": "Speed* (<span class=\"monospace\"></span>x)",
-        "description": "The speed of the generated audio."
-    },
-    "options.openai.text2speech.voice": {
-        "message": "Voice*",
-        "description": "The voice to use when generating the audio: https://platform.openai.com/docs/guides/text-to-speech/voice-options."
-    },
-    "options.openai.text2speech.voice.description": {
-        "message": "The preview of the voices is the English one proposed by OpenAI and is not influenced by the configuration options present in this panel.",
-        "description": "Explanation that the preview voices are the official English voices provided by OpenAI and that they are not influenced by the options available in the add-on panel."
+    "options.openai.text2speech.model.realtimeMini": {
+        "message": "GPT Realtime Mini",
+        "description": "Description of the GPT Realtime Mini audio model."
     },
     "options.openaicompatible.apiKey": {
         "message": "API Key (optional)",
@@ -632,6 +608,34 @@
     "options.testSuccessful": {
         "message": "Test completed successfully!",
         "description": "Text displayed when the integration test initiated through its respective CTA in the options window has been successfully completed."
+    },
+    "options.text2speech": {
+        "message": "Text 2 Speech:",
+        "description": "Title of the Text 2 Speech section."
+    },
+    "options.text2speech.model": {
+        "message": "Audio model*",
+        "description": "Label of the audio model, displayed only when there is more than one."
+    },
+    "options.text2speech.preview": {
+        "message": "Preview",
+        "description": "Label of the text used to listen to a preview."
+    },
+    "options.text2speech.preview.listen": {
+        "message": "Listen",
+        "description": "Button generating and playing the preview."
+    },
+    "options.text2speech.preview.text": {
+        "message": "Hello, this is a preview of the selected voice.",
+        "description": "Default text of the preview, which can be changed by the user."
+    },
+    "options.text2speech.speed": {
+        "message": "Speed (<span class=\"monospace\"></span>x)",
+        "description": "The playback speed of the audio."
+    },
+    "options.text2speech.voice": {
+        "message": "Voice",
+        "description": "The voice used to generate the audio."
     },
     "options.translationLanguageCodes": {
         "message": "Languages for translations",

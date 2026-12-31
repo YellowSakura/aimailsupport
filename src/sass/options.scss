@@ -131,6 +131,17 @@ $options-labels-width: 150px;
             min-width: 0;
         }
 
+        textarea {
+            flex: 1;
+            min-width: 0;
+            resize: vertical;
+
+            & + button {
+                align-self: center;
+                margin-left: 10px;
+            }
+        }
+
         input[is="password-toggle"] {
             padding-right: 20px;
 
@@ -250,6 +261,15 @@ $options-labels-width: 150px;
 
                 strong {
                     color: red;
+                }
+            }
+
+            // Error raised at runtime, taking no space until then
+            &.error {
+                color: red;
+
+                &:empty {
+                    display: none;
                 }
             }
 

@@ -1,4 +1,14 @@
 /**
+ * Text to speech settings, shared by every provider supporting it.
+ */
+export interface Text2SpeechConfig {
+    model: string
+    voice: string
+    // Applied by the player, not by the provider
+    speed: number
+}
+
+/**
  * Interface representing the configuration settings.
  */
 export interface ConfigType {
@@ -49,6 +59,7 @@ export interface ConfigType {
     mistral: {
         apiKey: string
         model: string
+        text2speech: Text2SpeechConfig
     }
 
     ollama: {
@@ -62,11 +73,7 @@ export interface ConfigType {
         organizationId: string
         model: string
 
-        text2speech: {
-            audioQuality: string
-            voice: string
-            speed: number
-        }
+        text2speech: Text2SpeechConfig
     }
 
     // Generic provider for any service exposing an OpenAI-compatible API

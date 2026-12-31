@@ -56,7 +56,13 @@ const configs: ConfigType = {
 
     mistral: {
         apiKey: '',
-        model: 'mistral-small-latest'
+        model: 'mistral-small-latest',
+
+        text2speech: {
+            model: 'voxtral-mini-tts-3-0',
+            voice: '',
+            speed: 1
+        }
     },
 
     lms: {
@@ -76,8 +82,8 @@ const configs: ConfigType = {
         model: 'gpt-5.6-luna',
 
         text2speech: {
-            audioQuality: 'tts-1',
-            voice: 'onyx',
+            model: 'gpt-realtime-2.1-mini',
+            voice: 'marin',
             speed: 1
         }
     },
@@ -539,6 +545,34 @@ describe('MistralProvider', () => {
         })
     })
 
+    test('should list the voices and generate audio from text', async () => {
+        const { model } = configs.mistral.text2speech
+        const voices = await provider.getSpeechVoices(model)
+        expect(provider.canSpeechFromText()).toBe(true)
+        expect(voices.length).toBeGreaterThan(0)
+
+        const text2speech = { ...configs.mistral.text2speech, voice: voices[0].id }
+        const speechProvider = ProviderFactory.getInstance({ ...configs, llmProvider: 'mistral', mistral: { ...configs.mistral, text2speech } })
+        const output = await speechProvider.getSpeechFromText('Example of text to speech')
+        expect(output.type).toBe('audio/mpeg')
+        expect(output.size).toBeGreaterThan(0)
+    })
+
+    test('should list the audio voices in alphabetical order', async () => {
+        const names = (await provider.getSpeechVoices(configs.mistral.text2speech.model)).map(voice => voice.name)
+        expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)))
+    })
+
+    test('should flag the audio voices in the user language', async () => {
+        const italianProvider = ProviderFactory.getInstance({ ...configs, llmProvider: 'mistral', mainUserLanguageCode: 'it' })
+        const voices = await italianProvider.getSpeechVoices(configs.mistral.text2speech.model)
+        expect(voices.find(voice => voice.isUserLanguage)?.name).toMatch(/\(it/)
+    })
+
+    test('should refuse to generate audio without a voice', async () => {
+        await expect(provider.getSpeechFromText('Example')).rejects.toThrow('errorInvalidAddonOptions')
+    })
+
     test('should be able to rephrase a text', async () => {
         const output = await provider.rephraseText('Example of text to rephrase', 'shortened')
         expect(typeof output).toBe('string')
@@ -772,7 +806,28 @@ describe('OpenAiGptProvider', () => {
     test('should be able to generate audio from text', async () => {
         const output = await provider.getSpeechFromText('Example of text to speach')
         expect(output).toBeInstanceOf(Blob)
-        expect(output.type).toBe('audio/mpeg')
+        expect(output.type).toBe('audio/wav')
+
+        // The WAV header has to describe exactly the audio that follows it
+        const header = new DataView(await output.arrayBuffer())
+        expect(output.size).toBeGreaterThan(44)
+        expect(header.getUint32(40, true)).toBe(output.size - 44)
+    })
+
+    test('should support the audio generation and list its voices', async () => {
+        expect(provider.canSpeechFromText()).toBe(true)
+        expect(await provider.getSpeechVoices(configs.openai.text2speech.model)).toContainEqual({ id: 'marin', name: 'Marin' })
+    })
+
+    test('should report the reason when the audio cannot be generated', async () => {
+        const text2speech = { ...configs.openai.text2speech, voice: 'onyx' }
+        const invalidProvider = ProviderFactory.getInstance({ ...configs, llmProvider: 'openai', openai: { ...configs.openai, text2speech } })
+        await expect(invalidProvider.getSpeechFromText('Example')).rejects.toThrow('onyx')
+    })
+
+    test('should interrupt the audio generation on timeout', async () => {
+        const slowProvider = ProviderFactory.getInstance({ ...configs, llmProvider: 'openai', servicesTimeout: 0.001 })
+        await expect(slowProvider.getSpeechFromText('Example')).rejects.toHaveProperty('name', 'AbortError')
     })
 
     test('should be able to rephrase a text', async () => {

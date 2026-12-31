@@ -1,5 +1,5 @@
 import { ChartUtils } from './helpers/chartUtils'
-import { logMessage } from './helpers/utils'
+import { getConfigs, logMessage } from './helpers/utils'
 import { marked } from 'marked'
 
 // Stylesheet and icon are inlined into the script, since the email page cannot
@@ -74,7 +74,10 @@ browser.runtime.onMessage.addListener(async (message: any) => {
 })
 // <-- manage async messages
 
-function addAudio(blob: Blob) {
+async function addAudio(blob: Blob) {
+    const configs = await getConfigs()
+    const speed = configs[configs.llmProvider as 'mistral' | 'openai']?.text2speech?.speed || 1
+
     clearOutputDisplay()
 
     const reader = new FileReader()
@@ -83,6 +86,7 @@ function addAudio(blob: Blob) {
 
         const audioElement = document.createElement('audio')
         audioElement.src = base64Data
+        audioElement.defaultPlaybackRate = audioElement.playbackRate = speed
         audioElement.autoplay = true
         audioElement.controls = true
 

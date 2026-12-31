@@ -1,3 +1,4 @@
+import type { Text2SpeechSettings } from '../components/Text2SpeechSettings'
 import { ConfigType } from '../helpers/configType'
 import { getConfigs, localizeNodes } from '../helpers/utils'
 import { ProviderFactory } from '../llmProviders/providerFactory'
@@ -47,6 +48,15 @@ document.querySelectorAll('select[id$=Model]').forEach((node) => {
     node.addEventListener('change', updateTemperatureAvailability)
 })
 
+// Text 2 Speech management: every component works on the provider owning the
+// fieldset it belongs to. The voices may depend on the API key.
+document.querySelectorAll<Text2SpeechSettings>('text2speech-settings').forEach((node) => {
+    const llmProvider = node.closest('fieldset').id
+
+    node.getProvider = () => ProviderFactory.getInstance({ ...readConfigs(), llmProvider })
+    document.querySelector(`#${llmProvider}ApiKey`).addEventListener('change', () => node.loadVoices())
+})
+
 // Test management -->
 document.querySelector('#optionsForm button.test')?.addEventListener('click', async (event) => {
     // Disable the test button while waiting for the result
@@ -75,18 +85,12 @@ document.querySelector('#testResult .close-icon')?.addEventListener('click', asy
 })
 // <-- test management
 
-// Save management
-document.querySelector('#optionsForm')?.addEventListener('submit', async (event) => {
-    event.preventDefault()
-
-    if (!(event.currentTarget as HTMLFormElement).checkValidity()) {
-        (event.currentTarget as HTMLFormElement).classList.add('submit-attempt')
-
-        return
-    }
-
-    // Store options -->
-    const configs: ConfigType = {
+/**
+ * Reads the configuration from the current values of the page, whether or not
+ * they have been saved.
+ */
+function readConfigs(): ConfigType {
+    return {
         mainUserLanguageCode: document.querySelector<HTMLInputElement>('#mainUserLanguageCode').value,
         translationLanguageCodes: document.querySelector<MultipleLanguageSelector>('#translationLanguageCodes').getValues(),
         llmProvider: document.querySelector<HTMLInputElement>('#llmProvider').value,
@@ -121,7 +125,8 @@ document.querySelector('#optionsForm')?.addEventListener('submit', async (event)
         },
         mistral: {
             apiKey: document.querySelector<HTMLInputElement>('#mistralApiKey').value,
-            model: document.querySelector<HTMLInputElement>('#mistralModel').value
+            model: document.querySelector<HTMLInputElement>('#mistralModel').value,
+            text2speech: document.querySelector<Text2SpeechSettings>('#mistralText2Speech').value
         },
         ollama: {
             serviceUrl: document.querySelector<HTMLInputElement>('#ollamaServiceUrl').value,
@@ -132,11 +137,7 @@ document.querySelector('#optionsForm')?.addEventListener('submit', async (event)
             apiKey: document.querySelector<HTMLInputElement>('#openaiApiKey').value,
             organizationId: document.querySelector<HTMLInputElement>('#openaiOrganizationId').value,
             model: document.querySelector<HTMLInputElement>('#openaiModel').value,
-            text2speech: {
-                audioQuality: document.querySelector<HTMLInputElement>('#openaiText2SpeechAudioQuality').value,
-                voice: document.querySelector<HTMLInputElement>('#openaiText2SpeechVoice').value,
-                speed: Number.parseFloat(document.querySelector<HTMLInputElement>('#openaiText2SpeechSpeed').value)
-            }
+            text2speech: document.querySelector<Text2SpeechSettings>('#openaiText2Speech').value
         },
         openaicompatible: {
             serviceUrl: document.querySelector<HTMLInputElement>('#openaicompatibleServiceUrl').value,
@@ -157,7 +158,19 @@ document.querySelector('#optionsForm')?.addEventListener('submit', async (event)
             model: document.querySelector<HTMLInputElement>('#xaiModel').value
         }
     }
-    // <-- store options
+}
+
+// Save management
+document.querySelector('#optionsForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault()
+
+    if (!(event.currentTarget as HTMLFormElement).checkValidity()) {
+        (event.currentTarget as HTMLFormElement).classList.add('submit-attempt')
+
+        return
+    }
+
+    const configs = readConfigs()
 
     // Persists the configurations
     browser.storage.sync.set(configs)
@@ -255,6 +268,8 @@ document.addEventListener('DOMContentLoaded', async _ => {
     if(configs.mistral?.model) {
         document.querySelector<HTMLInputElement>('#mistralModel').value = configs.mistral.model
     }
+
+    document.querySelector<Text2SpeechSettings>('#mistralText2Speech').value = configs.mistral?.text2speech
     // <-- Mistral AI section
 
     // Ollama section -->
@@ -274,11 +289,7 @@ document.addEventListener('DOMContentLoaded', async _ => {
         document.querySelector<HTMLInputElement>('#openaiModel').value = configs.openai.model
     }
 
-    document.querySelector<HTMLInputElement>('#openaiText2SpeechAudioQuality').value = configs.openai?.text2speech?.audioQuality || 'tts-1'
-    document.querySelector<HTMLInputElement>('#openaiText2SpeechVoice').value = configs.openai?.text2speech?.voice || 'onyx'
-    document.querySelector<HTMLAudioElement>('#openaiText2SpeechVoicePreview audio').setAttribute('src', `https://cdn.openai.com/API/docs/audio/${document.querySelector<HTMLInputElement>('#openaiText2SpeechVoice').value}.wav`)
-    document.querySelector<HTMLInputElement>('#openaiText2SpeechSpeed').value = (configs.openai?.text2speech?.speed || 1).toString()
-    document.querySelector<HTMLInputElement>('label[for=openaiText2SpeechSpeed] span').innerText = Number.parseFloat(document.querySelector<HTMLInputElement>('#openaiText2SpeechSpeed').value).toFixed(2)
+    document.querySelector<Text2SpeechSettings>('#openaiText2Speech').value = configs.openai?.text2speech
     // <-- OpenAI GPT section
 
     // OpenAI API compatible section -->
@@ -354,6 +365,8 @@ function updateDOMBasedOnSelectLlmProvider(selectedValue: string): void {
     // select, ensures the visibility of the correct section (from CSS rules)
     // for configuring the specific AI LLM service provider.
     document.querySelector('body').setAttribute('data-provider', selectedValue)
+
+    document.querySelector<Text2SpeechSettings>(`#${selectedValue}Text2Speech`)?.loadVoices()
 
     // Once the active provider (and therefore its model selection) is known, the
     // temperature field availability is re-evaluated.

@@ -35,7 +35,7 @@ For Claude Code only, `npm run lint` is enforced by a `Stop` hook in `.claude/se
 ### Provider pattern (core abstraction)
 - **`src/ts/llmProviders/genericProvider.ts`** — Base class declaring all LLM operations (analyzeTextIntent, explainText, summarizeText, rephraseText, suggestReplyFromText, translateText, moderateText, etc.) with the standardized prompt templates and `createAbortSignalWithTimeout()`. Every operation throws by default: a provider "supports" a feature simply by overriding it.
 - **`src/ts/llmProviders/openAiApiCompatible.ts`** — Abstract class extending GenericProvider for every service speaking the OpenAI protocol (`{baseUrl}/v1/chat/completions`). It implements the prompt wrappers, `getHeaders()`, `manageMessageContent()`, plus the `fetchModels()` and `extractErrorMessage()` static helpers. Subclasses usually consist of the constructor alone.
-- **`src/ts/llmProviders/impl/`** — Concrete providers. Groq, DeepSeek, SpaceXAI, Mistral, OpenRouter, LM Studio, Ollama, vLLM, the generic OpenAI-compatible one (`openAiCompatibleProvider.ts`, key `openaicompatible`, whose endpoint is entirely configured by the user) and OpenAI extend OpenAiApiCompatibleProvider; Anthropic and Google extend GenericProvider directly, since they use their own protocol. OpenAI is a special case: it inherits everything but overrides `manageMessageContent()` for the Responses API (`/v1/responses`); OpenRouter only overrides `getHeaders()` to add its optional attribution headers.
+- **`src/ts/llmProviders/impl/`** — Concrete providers. Groq, DeepSeek, SpaceXAI, Mistral, OpenRouter, LM Studio, Ollama, vLLM, the generic OpenAI-compatible one (`openAiCompatibleProvider.ts`, key `openaicompatible`, whose endpoint is entirely configured by the user) and OpenAI extend OpenAiApiCompatibleProvider; Anthropic and Google extend GenericProvider directly, since they use their own protocol. OpenAI is a special case: it inherits everything but overrides `manageMessageContent()` for the Responses API (`/v1/responses`) and implements the text to speech through the Realtime API (WebSocket); OpenRouter only overrides `getHeaders()` to add its optional attribution headers.
 - **`src/ts/llmProviders/providerFactory.ts`** — Factory that maps provider name strings to implementation classes.
 
 ### Capability detection (careful when refactoring)
@@ -56,6 +56,12 @@ Never move a shared implementation of those operations onto GenericProvider: eve
 6. Add the host permission in `src/manifest.json`.
 7. Add a `describe` block in `test/llmprovider.test.ts`.
 
+### Adding the text to speech to a provider
+1. Implement both `getSpeechFromText()` and `getSpeechVoices()` in the provider itself, never in a shared class: `canSpeechFromText()` requires both. The default voice is the first one flagged as `isUserLanguage`, or else the first of the list.
+2. Add `text2speech: Text2SpeechConfig` to its block of `ConfigType`.
+3. Add `<text2speech-settings id="{name}Text2Speech">` to its partial, with an `<option>` for each audio model (the field is displayed only when there is more than one).
+4. Add the read/restore of its `value` in `options.ts`, and its key to the cast reading the speed in `addAudio()` of `outputDisplay.ts`.
+
 ### Entry points (defined in `src/manifest.json`)
 - **`src/ts/background.ts`** — Background script (MV3 event page, loaded as an ES module): creates context menus, handles message routing, delegates to LLM providers. This is the main orchestration hub.
 - **`src/ts/outputDisplay.ts`** — Popup that displays AI-generated responses and handles text-to-speech.
@@ -68,15 +74,16 @@ The background is non-persistent: the script runs again at every wake-up. Menus 
 Thunderbird suspends the background after 30 seconds without extension API calls, and neither a pending `fetch` nor `tabs.sendMessage()` counts as activity: a slower request (e.g. a reasoning model) dies without any error, leaving the panel on the "thinking" message. Every call to an LLM provider made by `background.ts` must therefore go through `runTextOperation()` or be wrapped in `keepAlive()`. When testing this, don't open "Inspect" on the add-on, since attached developer tools can prevent the suspension: read the logs from the Error Console instead.
 
 - **`src/html/options.html`** — Settings page, uses `posthtml-include` to compose provider-specific partials from `src/html/partials/`.
-- **`src/ts/options/`** — Settings page logic: `options.ts` is the main module, `optionsModelList.ts` populates the model `<select>` of every provider exposing a `static getModels()` (Groq, LM Studio, Ollama, OpenAI API compatible, OpenRouter, vLLM) and `optionsOpenai.ts` handles the OpenAI text-to-speech controls. All are loaded as `<script type="module">` from `options.html`.
+- **`src/ts/options/`** — Settings page logic: `options.ts` is the main module and `optionsModelList.ts` populates the model `<select>` of every provider exposing a `static getModels()` (Groq, LM Studio, Ollama, OpenAI API compatible, OpenRouter, vLLM). Both are loaded as `<script type="module">` from `options.html`.
 
 ### Helpers
 - **`src/ts/helpers/configType.ts`** — TypeScript interface for all configuration (provider keys, models, general settings).
 - **`src/ts/helpers/utils.ts`** — Storage access (`getConfig`/`getConfigs`), message content retrieval, localization, PII masking, debug logging.
+- **`src/ts/helpers/audioUtils.ts`** — Conversion of the audio returned by the text-to-speech services (base64 decoding, PCM to WAV).
 - **`src/ts/helpers/chartUtils.ts`** — `ChartUtils.createBarChart()`, used to render the score bars for intent analysis and moderation results.
 
 ### UI components
-- **`src/ts/components/`** — Custom web components (LanguageSelector, MultipleLanguageSelector, PasswordToggle).
+- **`src/ts/components/`** — Custom web components (LanguageSelector, MultipleLanguageSelector, PasswordToggle, Text2SpeechSettings).
 
 ## Build system
 

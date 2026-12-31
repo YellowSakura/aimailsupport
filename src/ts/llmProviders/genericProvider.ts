@@ -2,7 +2,7 @@
  * Definition of a generic class for the implementation of an LLM service provider,
  * which all actual implementations must extend.
  */
-import { ConfigType } from '../helpers/configType'
+import { ConfigType, Text2SpeechConfig } from '../helpers/configType'
 
 /**
  * Callback invoked with every piece of text produced by the LLM while the
@@ -13,6 +13,17 @@ import { ConfigType } from '../helpers/configType'
  * interested in the progressive output simply omits it.
  */
 export type StreamCallback = (chunk: string) => void
+
+/**
+ * Voice available for the text to speech.
+ */
+export interface Text2SpeechVoice {
+    id: string
+    name: string
+    // Set when the native language of the voice is the one of the user: the first
+    // of these voices is the default one
+    isUserLanguage?: boolean
+}
 
 export class GenericProvider {
     protected mainUserLanguageCode: string
@@ -196,6 +207,17 @@ export class GenericProvider {
     }
 
     /**
+     * Returns the voices available for the text to speech.
+     *
+     * @param model - The audio model the voices have to be compatible with.
+     *
+     * @returns A promise that resolves to the list of voices.
+     */
+    public async getSpeechVoices(model: string): Promise<Text2SpeechVoice[]> {
+        throw new Error(browser.i18n.getMessage('errorInvalidAddonOptions'))
+    }
+
+    /**
      * Moderates the input string.
      *
      * @param input - The string to be moderated.
@@ -312,6 +334,7 @@ export class GenericProvider {
 
     public canSpeechFromText(): boolean {
         return this.getSpeechFromText !== GenericProvider.prototype.getSpeechFromText
+            && this.getSpeechVoices !== GenericProvider.prototype.getSpeechVoices
     }
 
     public canCheckTextForErrors(): boolean {
@@ -344,6 +367,22 @@ export class GenericProvider {
      */
     public abort(): void {
         this.currentAbortController?.abort()
+    }
+
+    /**
+     * Checks that a text can be converted to speech, before calling the service.
+     *
+     * @throws An error if the settings are incomplete, as it happens to those
+     *         saved by the previous versions, or if the text is too long.
+     */
+    protected checkSpeechRequest(input: string, text2speech: Text2SpeechConfig): void {
+        if (!text2speech?.model || !text2speech?.voice) {
+            throw new Error(browser.i18n.getMessage('errorInvalidAddonOptions'))
+        }
+
+        if (input.length > 4096) {
+            throw new Error('The text is too long, it exceeds the maximum of 4096 characters')
+        }
     }
 
     /**
